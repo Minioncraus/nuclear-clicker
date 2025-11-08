@@ -1,0 +1,190 @@
+<html>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ядерный Кликер</title>
+  <style>
+    body {
+      background: #111;
+      color: white;
+      text-align: center;
+      font-family: sans-serif;
+      overflow-x: hidden;
+      position: relative;
+    }
+    #click-button {
+      background: red;
+      color: white;
+      padding: 30px 60px;
+      font-size: 1.5em;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(255,0,0,0.6);
+    }
+    .item {
+      background: #333;
+      margin: 10px auto;
+      padding: 10px;
+      border-radius: 10px;
+      width: 300px;
+    }
+    .item button {
+      margin-top: 10px;
+      padding: 5px 10px;
+      font-size: 1em;
+      cursor: pointer;
+    }
+    .corner-meme {
+      position: absolute;
+      width: 100px;
+      pointer-events: none;
+      z-index: 999;
+      transition: transform 0.5s, filter 0.5s;
+    }
+    .disco {
+      animation: spin 2s linear infinite;
+      filter: hue-rotate(360deg);
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); filter: hue-rotate(0deg); }
+      100% { transform: rotate(360deg); filter: hue-rotate(360deg); }
+    }
+    #disco-ball {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 120px;
+      z-index: 1000;
+    }
+  </style>
+</head>
+<body>
+  <h1>💣 Ядерный Кликер</h1>
+  <div id="counter">Клики: 0</div>
+  <button id="click-button">НАЖМИ ПУЛЬТ</button>
+
+  <audio id="bg-music" src="relax.mp3" loop></audio>
+  <audio id="disco-music" src="disco.mp3"></audio>
+
+  <div id="shop">
+    <h2>🛒 Магазин Мемов</h2>
+    <div id="shop-items"></div>
+  </div>
+
+  <script>
+    let clicks = 0;
+    let bonus = 1;
+    let currentIndex = 0;
+    const maxVisibleItems = 3;
+    const memePositions = [];
+    const counter = document.getElementById("counter");
+    const button = document.getElementById("click-button");
+    const shopContainer = document.getElementById("shop-items");
+    const bgMusic = document.getElementById("bg-music");
+    const discoMusic = document.getElementById("disco-music");
+    let musicStarted = false;
+    let discoBallShown = false;
+
+    button.addEventListener("click", () => {
+      clicks += bonus;
+      counter.textContent = "Клики: " + clicks;
+      if (!musicStarted) {
+        bgMusic.play();
+        musicStarted = true;
+      }
+    });
+
+    const items = [
+      { name: "Миньон", bonus: 1, cost: 50, image: "minion.png" },
+      { name: "Картошка", bonus: 2, cost: 100, image: "potato.png" },
+      { name: "Котик", bonus: 3, cost: 150, image: "sad_cat.png" },
+      { name: "Шрек", bonus: 4, cost: 200, image: "shrek.png" },
+      { name: "Гусь", bonus: 5, cost: 250, image: "goose.png" },
+      { name: "Майк", bonus: 6, cost: 300, image: "human_mike.png" },
+      { name: "Спанчбоб", bonus: 7, cost: 350, image: "mocking_spongebob.png" },
+      { name: "Арбузный пёс", bonus: 8, cost: 400, image: "watermelon_dog.png" },
+      { name: "Крутой эмодзи", bonus: 9, cost: 450, image: "cool_emoji.png" },
+      { name: "Рейдж-фейс", bonus: 10, cost: 500, image: "rage_face.png" },
+      { name: "Диско-шар", bonus: 0, cost: 1000, image: "disco.gif", disco: true }
+    ];
+
+    function addNextItem() {
+      if (currentIndex < items.length && shopContainer.children.length < maxVisibleItems) {
+        const item = items[currentIndex];
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `
+          <div>${item.name} ${item.bonus > 0 ? `(+${item.bonus} кликов)` : ""} — 💰 ${item.cost}</div>
+          <button onclick="buy(${item.bonus}, ${item.cost}, this.parentElement, '${item.image}', ${item.disco || false})">Купить</button>
+        `;
+        shopContainer.appendChild(div);
+        currentIndex++;
+      }
+    }
+
+    function buy(addBonus, cost, element, imageSrc, isDisco) {
+      if (clicks < cost) return alert("Недостаточно кликов!");
+      clicks -= cost;
+      bonus += addBonus;
+      counter.textContent = "Клики: " + clicks;
+      element.remove();
+      if (imageSrc && !isDisco) showCornerMeme(imageSrc);
+      addNextItem();
+      if (currentIndex >= items.length && shopContainer.children.length === 0) {
+        document.getElementById("shop").remove();
+      }
+      if (isDisco) startDisco();
+    }
+
+    function showCornerMeme(src) {
+      const img = document.createElement("img");
+      img.src = src;
+      img.className = "corner-meme";
+
+      let pos;
+      let tries = 0;
+      do {
+        pos = {
+          top: Math.random() * (window.innerHeight - 120),
+          left: Math.random() * (window.innerWidth - 120)
+        };
+        tries++;
+      } while (overlaps(pos) && tries < 50);
+
+      memePositions.push(pos);
+      img.style.top = pos.top + "px";
+      img.style.left = pos.left + "px";
+      document.body.appendChild(img);
+    }
+
+    function overlaps(pos) {
+      return memePositions.some(p =>
+        Math.abs(p.top - pos.top) < 110 && Math.abs(p.left - pos.left) < 110
+      );
+    }
+
+    function startDisco() {
+      const memes = document.querySelectorAll(".corner-meme");
+      memes.forEach(m => m.classList.add("disco"));
+      bgMusic.pause();
+      discoMusic.play();
+
+      if (!discoBallShown) {
+        const discoBall = document.createElement("img");
+        discoBall.src = "disco.gif";
+        discoBall.id = "disco-ball";
+        document.body.appendChild(discoBall);
+        discoBallShown = true;
+      }
+    }
+
+    window.onload = () => {
+      for (let i = 0; i < maxVisibleItems; i++) addNextItem();
+    };
+  </script>
+</body>
+</html>
+
